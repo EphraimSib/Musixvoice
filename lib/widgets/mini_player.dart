@@ -15,11 +15,11 @@ class MiniPlayer extends StatelessWidget {
       builder: (context, _) {
         final s = player.current;
         if (s == null) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: GlassCard(
-            padding: const EdgeInsets.all(8),
-            onTap: () => openNowPlaying(context),
+        return InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => openNowPlaying(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
             child: Row(children: [
               Artwork(song: s, size: 44, radius: 12),
               const SizedBox(width: 10),

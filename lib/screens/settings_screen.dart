@@ -1,3 +1,4 @@
+import '../app_info.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import '../services/ai_service.dart';
@@ -130,8 +131,23 @@ class SettingsScreen extends StatelessWidget {
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
-                itemCount: _items.length,
+                itemCount: _items.length + 1,
                 itemBuilder: (context, i) {
+                  if (i == _items.length) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: Column(children: [
+                        Text('$appName v$appVersion',
+                            style: TextStyle(
+                                color: t.text,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text('Built by $appAuthor',
+                            style: TextStyle(color: t.subtext, fontSize: 12)),
+                      ]),
+                    );
+                  }
                   final it = _items[i];
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
