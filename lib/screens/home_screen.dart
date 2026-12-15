@@ -4,7 +4,6 @@ import '../services/services.dart';
 import '../theme/app_themes.dart';
 import '../widgets/glass.dart';
 import '../widgets/song_tile.dart';
-import 'settings_screen.dart';
 
 const _categories = <(String, IconData, String)>[
   ('Pop', Icons.music_note_rounded, 'Pop'),
@@ -47,11 +46,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(
                         color: t.text, fontSize: 30, fontWeight: FontWeight.w700)),
               ]),
-            ),
-            GlassIcon(
-              icon: Icons.tune_rounded,
-              onTap: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
             ),
           ]),
           const SizedBox(height: 18),

@@ -6,6 +6,7 @@ import 'screens/ai_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
+import 'screens/settings_screen.dart';
 import 'services/device_media.dart';
 import 'services/services.dart';
 import 'theme/app_themes.dart';
@@ -122,7 +123,16 @@ class _ShellState extends State<Shell> {
       if (settings.showAiTab) 3,
     ];
     return Scaffold(
-      body: AppBackground(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          // Swipe left anywhere to open Settings.
+          if ((d.primaryVelocity ?? 0) < -500) {
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()));
+          }
+        },
+        child: AppBackground(
         child: ValueListenableBuilder<int>(
           valueListenable: navIndex,
           builder: (context, index, _) => Stack(
@@ -137,11 +147,12 @@ class _ShellState extends State<Shell> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      if (settings.showMiniPlayer) const MiniPlayer(),
                       GlassCard(
                         radius: 28,
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                        child: Row(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          if (settings.showMiniPlayer) const MiniPlayer(),
+                          Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
                             for (final i in visible)
@@ -170,6 +181,7 @@ class _ShellState extends State<Shell> {
                               ),
                           ],
                         ),
+                        ]),
                       ),
                     ]),
                   ),
@@ -177,6 +189,7 @@ class _ShellState extends State<Shell> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
