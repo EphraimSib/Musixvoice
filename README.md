@@ -31,6 +31,11 @@ git tag v1.0.3
 git push origin v1.0.3
 git tag v1.04
 git push origin v1.0.4
+git tag v1.0.5
+git push origin v1.0.5
+git tag v1.06
+git push origin v1.0.6
+
 ```
 
 Built by Ephraim Sibale.
