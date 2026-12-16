@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import '../app_info.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -335,7 +336,7 @@ class SettingsPage extends StatelessWidget {
         _switch(c, 'Compact song list', 'Smaller rows so more songs fit',
             settings.compactList, (v) => settings.update(() => settings.compactList = v)),
         _gap,
-        _switch(c, 'Mini player', 'Small player above the tab bar', settings.showMiniPlayer,
+        _switch(c, 'Mini player', 'Small player at the bottom', settings.showMiniPlayer,
             (v) => settings.update(() => settings.showMiniPlayer = v)),
       ];
 
@@ -520,16 +521,52 @@ class SettingsPage extends StatelessWidget {
         ]),
       ),
       _gap,
-      GlassCard(
-        child: Text('Musixvoice 1.0.0\nBuilt by Ephraim Sibale',
-            style: TextStyle(color: t.subtext, height: 1.5)),
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text('Contact',
+            style: TextStyle(color: t.subtext, fontWeight: FontWeight.w600)),
       ),
+      _link(c, Icons.email_outlined, 'Email us', 'ephraimsibale20@gmail.com',
+          'mailto:ephraimsibale20@gmail.com?subject=Musixvoice%20feedback'),
+      _gap,
+      _link(c, Icons.code_rounded, 'Contact us on GitHub', 'github.com/EphraimSib',
+          'https://github.com/EphraimSib'),
+      _gap,
+      _link(c, Icons.send_rounded, 'Telegram bot', '@musixvoicebot · download songs',
+          'https://t.me/musixvoicebot'),
     ];
   }
 
   // ---- building blocks ----
 
   static const Widget _gap = SizedBox(height: 12);
+
+  Widget _link(BuildContext c, IconData icon, String title, String sub, String url) {
+    final t = ThemeScope.of(c);
+    return GlassCard(
+      onTap: () async {
+        var ok = false;
+        try {
+          ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        } catch (_) {}
+        if (!ok && c.mounted) {
+          ScaffoldMessenger.of(c).showSnackBar(
+              const SnackBar(content: Text('Could not open this link')));
+        }
+      },
+      child: Row(children: [
+        Icon(icon, color: t.accent),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(color: t.text)),
+            Text(sub, style: TextStyle(color: t.subtext, fontSize: 12)),
+          ]),
+        ),
+        Icon(Icons.open_in_new_rounded, color: t.subtext, size: 18),
+      ]),
+    );
+  }
 
   Future<bool> _confirm(BuildContext c, String title, String text) async {
     final r = await showDialog<bool>(

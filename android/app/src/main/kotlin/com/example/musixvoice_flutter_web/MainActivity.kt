@@ -3,6 +3,9 @@ package com.example.musixvoice_flutter_web
 import android.content.ContentUris
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.audiofx.Virtualizer
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -43,9 +46,53 @@ class MainActivity : AudioServiceActivity() {
                             runOnUiThread { result.success(path) }
                         }
                     }
+                    "outputType" -> result.success(outputType())
+                    "virtualizer" -> {
+                        val session = (call.argument<Number>("session") ?: 0).toInt()
+                        val strength = (call.argument<Number>("strength") ?: 0).toInt()
+                        result.success(setVirtualizer(session, strength))
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private var virtualizer: Virtualizer? = null
+
+    /** Turns the 3D (virtualizer) effect on for the player's audio session. */
+    private fun setVirtualizer(session: Int, strength: Int): Boolean {
+        return try {
+            virtualizer?.release()
+            virtualizer = null
+            if (strength > 0 && session != 0) {
+                val v = Virtualizer(0, session)
+                v.setStrength(strength.coerceIn(0, 1000).toShort())
+                v.setEnabled(true)
+                virtualizer = v
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** 'bluetooth', 'wired' or 'speaker'. */
+    private fun outputType(): String {
+        if (Build.VERSION.SDK_INT < 23) return "speaker"
+        val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+        var wired = false
+        for (d in am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            val type = d.type
+            if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                return "bluetooth"
+            }
+            if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                type == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                wired = true
+            }
+        }
+        return if (wired) "wired" else "speaker"
     }
 
     /** Reads every music file known to Android's media library. */

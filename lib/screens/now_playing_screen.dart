@@ -3,6 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import '../services/services.dart';
 import '../theme/app_themes.dart';
 import '../widgets/glass.dart';
+import '../widgets/player_sheets.dart';
 import '../widgets/visualizer.dart';
 import 'settings_screen.dart';
 
@@ -49,7 +50,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       body: AppBackground(
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: Listenable.merge([player, library]),
+            listenable: Listenable.merge([player, library, settings]),
             builder: (context, _) {
               final s = player.current;
               if (s == null) return const SizedBox.shrink();
@@ -146,12 +147,37 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                         ],
                       ),
                     ),
-                    GlassIcon(
-                      icon: fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      color: fav ? t.accent : t.text,
-                      onTap: () => library.toggleFavorite(s),
-                    ),
                   ]),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GlassIcon(
+                        icon: Icons.grid_view_rounded,
+                        color: settings.soundMode != 0 ? t.accent : t.text,
+                        onTap: () => showSoundSheet(context),
+                      ),
+                      GlassIcon(
+                        icon: Icons.lyrics_rounded,
+                        onTap: () => showLyricsSheet(context),
+                      ),
+                      GlassIcon(
+                        icon: Icons.all_inclusive_rounded,
+                        color: player.abActive ? t.accent : t.text,
+                        onTap: () => showLoopSheet(context),
+                      ),
+                      GlassIcon(
+                        icon: Icons.equalizer_rounded,
+                        color: settings.eqEnabled ? t.accent : t.text,
+                        onTap: () => showEqualizerSheet(context),
+                      ),
+                      GlassIcon(
+                        icon: fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: fav ? t.accent : t.text,
+                        onTap: () => library.toggleFavorite(s),
+                      ),
+                    ],
+                  ),
                   if (player.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),

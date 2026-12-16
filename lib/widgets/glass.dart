@@ -7,7 +7,7 @@ import '../services/services.dart';
 import '../theme/app_themes.dart';
 
 /// Space kept free at the bottom of scrolling pages for the mini player + nav bar.
-const double kBottomPad = 190;
+const double kBottomPad = 120;
 
 class AppBackground extends StatelessWidget {
   final Widget child;

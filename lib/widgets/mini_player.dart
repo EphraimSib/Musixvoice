@@ -39,6 +39,11 @@ class MiniPlayer extends StatelessWidget {
                   ],
                 ),
               ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: player.previous,
+                icon: Icon(Icons.skip_previous_rounded, color: t.text),
+              ),
               if (player.loading)
                 const Padding(
                   padding: EdgeInsets.all(12),
@@ -56,6 +61,7 @@ class MiniPlayer extends StatelessWidget {
                       size: 30),
                 ),
               IconButton(
+                visualDensity: VisualDensity.compact,
                 onPressed: player.next,
                 icon: Icon(Icons.skip_next_rounded, color: t.text),
               ),

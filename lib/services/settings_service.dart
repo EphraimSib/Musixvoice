@@ -20,6 +20,10 @@ class AppSettings extends ChangeNotifier {
   double loudnessGain = 0; // dB
   bool eqEnabled = false;
   List<double> eqGains = [];
+  int eqPreset = 0; // index of the equalizer preset (8 = custom)
+  double bassBoost = 0; // 0..1
+  int soundMode = 0; // 0 = Normal (2D)
+  bool soundAuto = true; // adapt the effect to the output device
 
   // User interface
   bool showExploreTab = true;
@@ -53,6 +57,10 @@ class AppSettings extends ChangeNotifier {
       skipSilence = m['skipSilence'] as bool? ?? skipSilence;
       loudnessGain = (m['loudnessGain'] as num?)?.toDouble() ?? loudnessGain;
       eqEnabled = m['eqEnabled'] as bool? ?? eqEnabled;
+      eqPreset = m['eqPreset'] as int? ?? eqPreset;
+      bassBoost = (m['bassBoost'] as num?)?.toDouble() ?? bassBoost;
+      soundMode = m['soundMode'] as int? ?? soundMode;
+      soundAuto = m['soundAuto'] as bool? ?? soundAuto;
       eqGains = ((m['eqGains'] as List?) ?? []).map((e) => (e as num).toDouble()).toList();
       showExploreTab = m['showExploreTab'] as bool? ?? showExploreTab;
       showAiTab = m['showAiTab'] as bool? ?? showAiTab;
@@ -84,6 +92,10 @@ class AppSettings extends ChangeNotifier {
     loudnessGain = 0;
     eqEnabled = false;
     eqGains = [];
+    eqPreset = 0;
+    bassBoost = 0;
+    soundMode = 0;
+    soundAuto = true;
     showExploreTab = true;
     showAiTab = true;
     compactList = false;
@@ -111,6 +123,10 @@ class AppSettings extends ChangeNotifier {
           'loudnessGain': loudnessGain,
           'eqEnabled': eqEnabled,
           'eqGains': eqGains,
+          'eqPreset': eqPreset,
+          'bassBoost': bassBoost,
+          'soundMode': soundMode,
+          'soundAuto': soundAuto,
           'showExploreTab': showExploreTab,
           'showAiTab': showAiTab,
           'compactList': compactList,

@@ -7,6 +7,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import '../models/song.dart';
 import 'device_media.dart';
 import 'settings_service.dart';
+import 'sound_service.dart';
 
 /// Plays music one song at a time. The full queue lives in this class; the
 /// audio engine (and the lock-screen player) only ever receives the current
@@ -38,6 +39,12 @@ class PlayerService extends ChangeNotifier {
   String? error;
   DateTime? sleepAt;
 
+  /// A-B loop: when both are set, playback repeats between them.
+  Duration? loopA;
+  Duration? loopB;
+  bool get abActive => loopA != null && loopB != null;
+  int? get audioSessionId => _player.androidAudioSessionId;
+
   Timer? _sleepTimer;
   String? _lastRecorded;
   bool _eqApplied = false;
@@ -64,6 +71,10 @@ class PlayerService extends ChangeNotifier {
       notifyListeners();
     });
     _player.currentIndexStream.listen(_onIndexChanged);
+    _player.positionStream.listen((p) {
+      final a = loopA, b = loopB;
+      if (a != null && b != null && p >= b) _player.seek(a);
+    });
     _player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace st) {
       error = 'Could not play this song. Check your connection and try again.';
       notifyListeners();
@@ -134,6 +145,8 @@ class PlayerService extends ChangeNotifier {
     if (pos < 0 || pos >= _full.length) return;
     index = pos;
     error = null;
+    loopA = null;
+    loopB = null;
     _lastRecorded = null;
     notifyListeners();
     final song = _full[pos];
@@ -156,6 +169,7 @@ class PlayerService extends ChangeNotifier {
       unawaited(_player.play());
       _onIndexChanged(_player.currentIndex);
       unawaited(_applyEq());
+      unawaited(applySound());
     } catch (e) {
       _busy = false;
       final why = e.toString().replaceAll('\n', ' ');
@@ -171,6 +185,10 @@ class PlayerService extends ChangeNotifier {
     final pos = _win[j];
     if (pos < 0 || pos >= _full.length) return;
     final changed = pos != index;
+    if (changed) {
+      loopA = null;
+      loopB = null;
+    }
     index = pos;
     final s = _full[pos];
     if (_lastRecorded != s.id) {
@@ -293,15 +311,48 @@ class PlayerService extends ChangeNotifier {
   }
 
   Future<void> _applyEq() async {
+    if (_eqApplied) return;
+    await applyEqNow();
+  }
+
+  /// Writes the saved band gains (plus the bass boost) to the equalizer.
+  Future<void> applyEqNow() async {
     final s = settings;
-    if (!withEffects || s == null || _eqApplied || s.eqGains.isEmpty) return;
+    if (!withEffects || s == null) return;
     try {
       final p = await equalizer.parameters;
-      for (var i = 0; i < p.bands.length && i < s.eqGains.length; i++) {
-        await p.bands[i].setGain(s.eqGains[i]);
+      for (var i = 0; i < p.bands.length; i++) {
+        var g = i < s.eqGains.length ? s.eqGains[i] : 0.0;
+        if (i == 0) g += s.bassBoost * p.maxDecibels;
+        if (i == 1) g += s.bassBoost * p.maxDecibels * 0.6;
+        await p.bands[i].setGain(g.clamp(p.minDecibels, p.maxDecibels).toDouble());
       }
       _eqApplied = true;
     } catch (_) {}
+  }
+
+  /// Applies the chosen sound mode (3D etc.) for the current output device.
+  Future<void> applySound() async {
+    final s = settings;
+    if (s == null) return;
+    await SoundService.apply(s.soundMode, s.soundAuto, _player.androidAudioSessionId);
+  }
+
+  // ---------- A-B loop ----------
+
+  void setLoop(Duration a, Duration b) {
+    if (b - a < const Duration(seconds: 1)) b = a + const Duration(seconds: 1);
+    loopA = a;
+    loopB = b;
+    final p = _player.position;
+    if (p < a || p >= b) _player.seek(a);
+    notifyListeners();
+  }
+
+  void clearLoop() {
+    loopA = null;
+    loopB = null;
+    notifyListeners();
   }
 
   // ---------- sleep timer ----------
