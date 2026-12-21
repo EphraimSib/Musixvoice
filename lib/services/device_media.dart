@@ -8,6 +8,15 @@ class DeviceMedia {
   static final Map<String, Future<String?>> _thumbs = {};
   static String? artDir;
 
+  /// Deletes a song file from storage. Android shows its own permission box.
+  static Future<bool> deleteAudio(int localId) async {
+    try {
+      return await _channel.invokeMethod<bool>('deleteAudio', {'id': localId}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 'speaker', 'wired' or 'bluetooth'.
   static Future<String> outputType() async {
     try {

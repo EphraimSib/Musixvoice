@@ -3,6 +3,7 @@ import '../models/song.dart';
 import '../services/services.dart';
 import '../theme/app_themes.dart';
 import 'glass.dart';
+import 'song_options.dart';
 
 class SongTile extends StatelessWidget {
   final Song song;
@@ -19,13 +20,12 @@ class SongTile extends StatelessWidget {
         listenable: Listenable.merge([player, library]),
         builder: (context, _) {
           final isCurrent = player.current?.id == song.id;
-          final fav = library.isFavorite(song);
           final compact = settings.compactList;
           return GlassCard(
             blur: 0,
             padding: EdgeInsets.all(compact ? 6 : 10),
             onTap: onTap,
-            onLongPress: onLongPress,
+            onLongPress: onLongPress ?? () => showSongOptions(context, song),
             child: Row(
               children: [
                 Artwork(song: song, size: compact ? 40 : 52, radius: compact ? 10 : 14),
@@ -58,16 +58,6 @@ class SongTile extends StatelessWidget {
                       ]),
                     ],
                   ),
-                ),
-                IconButton(
-                  onPressed: () => library.toggleFavorite(song),
-                  icon: Icon(
-                      fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      color: fav ? t.accent : t.subtext),
-                ),
-                IconButton(
-                  onPressed: () => showAddToPlaylist(context, song),
-                  icon: Icon(Icons.playlist_add_rounded, color: t.subtext),
                 ),
               ],
             ),
@@ -188,7 +178,7 @@ void showSongList(BuildContext context, String title, List<Song> songs) {
           Expanded(
             child: songs.isEmpty
                 ? Center(
-                    child: Text('Empty. Add songs with the playlist button on any song.',
+                    child: Text('Empty. Hold any song and choose Add to playlist.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: t.subtext)))
                 : ListView.builder(

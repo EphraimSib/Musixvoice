@@ -1,3 +1,7 @@
+import 'upgrade_screen.dart';
+import 'tips_screen.dart';
+import 'legal_screen.dart';
+import '../widgets/song_tile.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../app_info.dart';
 import 'package:flutter/material.dart';
@@ -49,7 +53,10 @@ class ThemeGrid extends StatelessWidget {
             children: [
               for (final th in MvThemes.all)
                 GestureDetector(
-                  onTap: () => themeController.set(th),
+                  onTap: () {
+                    if (th.pro && !requirePro(context)) return;
+                    themeController.set(th);
+                  },
                   child: SizedBox(
                     width: 76,
                     child: Column(children: [
@@ -80,10 +87,19 @@ class ThemeGrid extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(th.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: t.subtext, fontSize: 12)),
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Flexible(
+                          child: Text(th.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: t.subtext, fontSize: 12)),
+                        ),
+                        if (th.pro && !settings.isPro)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 3),
+                            child: Icon(Icons.lock_rounded, size: 11, color: t.subtext),
+                          ),
+                      ]),
                     ]),
                   ),
                 ),
@@ -101,7 +117,7 @@ class SettingsScreen extends StatelessWidget {
   static const _items = <(IconData, String, String)>[
     (Icons.palette_outlined, 'Look & Feel', 'Themes, Colors, Animations'),
     (Icons.graphic_eq_rounded, 'Visualizer', 'Style, Type & Customization'),
-    (Icons.volume_up_rounded, 'Audio', 'Equalizer, Speed, Loudness'),
+    (Icons.volume_up_rounded, 'Advanced Audio', 'Equalizer, Pitch, Fade, Loudness (Pro)'),
     (Icons.dashboard_customize_outlined, 'User Interface', 'Customize UI, Tabs, Styles etc.'),
     (Icons.smartphone_rounded, 'Full Player', 'Customize Now Playing Screen'),
     (Icons.folder_outlined, 'Files & Folder', 'Music access, Include or Exclude Folder'),
@@ -273,8 +289,14 @@ class SettingsPage extends StatelessWidget {
       _switch(c, 'Show visualizer', 'On the Now Playing screen',
           settings.visualizerOn, (v) => settings.update(() => settings.visualizerOn = v)),
       _gap,
-      _choice(c, 'Style', const ['Bars', 'Wave', 'Dots'], settings.visualizerStyle,
-          (i) => settings.update(() => settings.visualizerStyle = i)),
+      _choice(
+          c,
+          'Style',
+          const ['Bars', 'Wave', 'Dots', 'Radial (Pro)', 'Fill (Pro)'],
+          settings.visualizerStyle, (i) {
+        if (i >= 3 && !requirePro(c)) return;
+        settings.update(() => settings.visualizerStyle = i);
+      }),
       _gap,
       _slider(c, 'Detail', '${settings.visualizerBars}', settings.visualizerBars.toDouble(),
           12, 48, 36, (v) => settings.update(() => settings.visualizerBars = v.round())),
@@ -306,14 +328,38 @@ class SettingsPage extends StatelessWidget {
           settings.update(() => settings.speed = double.parse(v.toStringAsFixed(2)));
         }, onEnd: (_) => player.applySettings()),
         _gap,
+        _pro(
+            c,
+            'Pitch',
+            'Raise or lower the key of songs',
+            () => _slider(c, 'Pitch', '${settings.pitch.toStringAsFixed(2)}x',
+                    settings.pitch, 0.8, 1.2, 40, (v) {
+                  settings.update(
+                      () => settings.pitch = double.parse(v.toStringAsFixed(2)));
+                }, onEnd: (_) => player.applySettings())),
+        _gap,
         _switch(c, 'Skip silence', 'Jump over quiet gaps in songs', settings.skipSilence,
             (v) {
           settings.update(() => settings.skipSilence = v);
           player.applySettings();
         }),
         _gap,
-        _slider(c, 'Loudness boost', '+${settings.loudnessGain.toStringAsFixed(1)} dB',
-            settings.loudnessGain, 0, 6, 12,
+        _pro(
+            c,
+            'Fade in and out',
+            'Smooth volume when you play or pause',
+            () => _switch(c, 'Fade in and out', 'Smooth volume when you play or pause',
+                settings.fadePlayPause,
+                (v) => settings.update(() => settings.fadePlayPause = v))),
+        _gap,
+        _slider(
+            c,
+            settings.isPro ? 'Loudness boost (up to +12 dB)' : 'Loudness boost',
+            '+${settings.loudnessGain.toStringAsFixed(1)} dB',
+            settings.loudnessGain,
+            0,
+            settings.isPro ? 12.0 : 6.0,
+            settings.isPro ? 24 : 12,
             (v) => settings.update(() => settings.loudnessGain = v),
             onEnd: (_) => player.applySettings()),
         _gap,
@@ -324,7 +370,57 @@ class SettingsPage extends StatelessWidget {
         }),
         _gap,
         const _EqualizerCard(),
+        _gap,
+        _pro(c, 'Saved equalizer presets', 'Save and reuse your own sound settings',
+            () => const _SavedPresetsCard()),
       ];
+
+  /// Shows a locked row for Pro features when the user is not Pro.
+  Widget _pro(BuildContext c, String title, String sub, Widget Function() build) {
+    if (settings.isPro) return build();
+    final t = ThemeScope.of(c);
+    return GlassCard(
+      onTap: () => requirePro(c),
+      child: Row(children: [
+        Icon(Icons.lock_rounded, color: t.subtext),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text(title,
+                  style: TextStyle(
+                      color: t.text, fontSize: 16, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 8),
+              const ProBadge(),
+            ]),
+            Text(sub, style: TextStyle(color: t.subtext, fontSize: 12)),
+          ]),
+        ),
+        Icon(Icons.chevron_right_rounded, color: t.subtext),
+      ]),
+    );
+  }
+
+  Widget _tile(BuildContext c, IconData icon, String title, String sub, VoidCallback onTap) {
+    final t = ThemeScope.of(c);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(
+        onTap: onTap,
+        child: Row(children: [
+          Icon(icon, color: t.accent),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(color: t.text)),
+              Text(sub, style: TextStyle(color: t.subtext, fontSize: 12)),
+            ]),
+          ),
+          Icon(Icons.chevron_right_rounded, color: t.subtext),
+        ]),
+      ),
+    );
+  }
 
   List<Widget> _userInterface(BuildContext c) => [
         _switch(c, 'Explore tab', 'Online search and genres', settings.showExploreTab,
@@ -341,8 +437,11 @@ class SettingsPage extends StatelessWidget {
       ];
 
   List<Widget> _fullPlayer(BuildContext c) => [
-        _choice(c, 'Cover shape', const ['Rounded', 'Circle'], settings.artShape,
-            (i) => settings.update(() => settings.artShape = i)),
+        _choice(c, 'Cover shape', const ['Rounded', 'Circle', 'Square (Pro)', 'Soft (Pro)'],
+            settings.artShape, (i) {
+          if (i >= 2 && !requirePro(c)) return;
+          settings.update(() => settings.artShape = i);
+        }),
         _gap,
         _switch(c, 'Show visualizer', 'Under the cover', settings.visualizerOn,
             (v) => settings.update(() => settings.visualizerOn = v)),
@@ -521,6 +620,28 @@ class SettingsPage extends StatelessWidget {
         ]),
       ),
       _gap,
+      _tile(c, Icons.workspace_premium_rounded, 'Musixvoice Pro',
+          settings.isPro ? 'Active. Thank you!' : 'Unlock extra features', () {
+        Navigator.push(c, MaterialPageRoute(builder: (_) => const UpgradeScreen()));
+      }),
+      _tile(c, Icons.lightbulb_outline_rounded, 'Show tips again',
+          'The how-to-use guide', () {
+        settings.update(() => settings.hideTips = false);
+        showTipsIfNeeded(c, force: true);
+      }),
+      if (library.hidden.isNotEmpty)
+        _tile(c, Icons.visibility_rounded, 'Restore removed songs',
+            '${library.hidden.length} hidden from your list', () => library.unhideAll()),
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text('Legal',
+            style: TextStyle(
+                color: ThemeScope.of(c).subtext, fontWeight: FontWeight.w600)),
+      ),
+      for (var i = 0; i < legalDocs.length; i++)
+        _tile(c, Icons.description_outlined, legalDocs[i].title, 'Read in the app',
+            () => Navigator.push(c,
+                MaterialPageRoute(builder: (_) => LegalScreen(doc: legalDocs[i])))),
       Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text('Contact',
@@ -800,6 +921,65 @@ class _AiKeyCardState extends State<_AiKeyCard> {
             setState(() => _saved = true);
           },
           child: Text(_saved ? 'Saved' : 'Save key'),
+        ),
+      ]),
+    );
+  }
+}
+
+
+class _SavedPresetsCard extends StatelessWidget {
+  const _SavedPresetsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ThemeScope.of(context);
+    return GlassCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+              child: Text('Saved equalizer presets',
+                  style: TextStyle(
+                      color: t.text, fontSize: 16, fontWeight: FontWeight.w600))),
+          const ProBadge(),
+        ]),
+        const SizedBox(height: 8),
+        if (settings.eqSaved.isEmpty)
+          Text('No saved presets yet. Set the equalizer above, then save it here.',
+              style: TextStyle(color: t.subtext, fontSize: 13)),
+        for (final e in settings.eqSaved.entries)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(e.key, style: TextStyle(color: t.text)),
+            onTap: () {
+              settings.update(() {
+                settings.eqGains = List.of(e.value);
+                settings.eqPreset = 8;
+                settings.eqEnabled = true;
+              });
+              player.applySettings();
+              player.applyEqNow();
+            },
+            trailing: IconButton(
+              icon: Icon(Icons.delete_outline_rounded, color: t.subtext),
+              onPressed: () => settings.update(() => settings.eqSaved.remove(e.key)),
+            ),
+          ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: () async {
+            if (settings.eqGains.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Set the equalizer first, then save it.')));
+              return;
+            }
+            final name = await askName(context, 'Save preset');
+            if (name == null || name.trim().isEmpty) return;
+            settings.update(() => settings.eqSaved[name.trim()] = List.of(settings.eqGains));
+          },
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Save current settings'),
         ),
       ]),
     );

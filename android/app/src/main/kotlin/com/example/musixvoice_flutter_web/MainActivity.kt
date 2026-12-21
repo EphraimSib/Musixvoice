@@ -1,6 +1,9 @@
 package com.example.musixvoice_flutter_web
 
+import android.app.Activity
+import android.app.RecoverableSecurityException
 import android.content.ContentUris
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioDeviceInfo
@@ -46,6 +49,7 @@ class MainActivity : AudioServiceActivity() {
                             runOnUiThread { result.success(path) }
                         }
                     }
+                    "deleteAudio" -> deleteAudio((call.argument<Number>("id") ?: 0).toLong(), result)
                     "outputType" -> result.success(outputType())
                     "virtualizer" -> {
                         val session = (call.argument<Number>("session") ?: 0).toInt()
@@ -58,6 +62,69 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private var virtualizer: Virtualizer? = null
+
+    private var pendingDelete: MethodChannel.Result? = null
+    private var pendingUri: Uri? = null
+    private val deleteRequest = 7731
+
+    /** Deletes one audio file. Android 10+ asks the user to allow it. */
+    private fun deleteAudio(id: Long, result: MethodChannel.Result) {
+        if (pendingDelete != null) {
+            result.success(false)
+            return
+        }
+        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                val pi = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
+                pendingDelete = result
+                pendingUri = null
+                startIntentSenderForResult(pi.intentSender, deleteRequest, null, 0, 0, 0)
+            } else {
+                result.success(contentResolver.delete(uri, null, null) > 0)
+            }
+        } catch (e: SecurityException) {
+            if (Build.VERSION.SDK_INT >= 29 && e is RecoverableSecurityException) {
+                try {
+                    pendingDelete = result
+                    pendingUri = uri
+                    startIntentSenderForResult(
+                        e.userAction.actionIntent.intentSender, deleteRequest, null, 0, 0, 0)
+                } catch (x: Exception) {
+                    pendingDelete = null
+                    pendingUri = null
+                    result.success(false)
+                }
+            } else {
+                result.success(false)
+            }
+        } catch (e: Exception) {
+            pendingDelete = null
+            result.success(false)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == deleteRequest) {
+            val r = pendingDelete
+            val u = pendingUri
+            pendingDelete = null
+            pendingUri = null
+            if (r != null) {
+                if (resultCode == Activity.RESULT_OK) {
+                    if (u != null) {
+                        r.success(try { contentResolver.delete(u, null, null) > 0 } catch (e: Exception) { false })
+                    } else {
+                        r.success(true)
+                    }
+                } else {
+                    r.success(false)
+                }
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
 
     /** Turns the 3D (virtualizer) effect on for the player's audio session. */
     private fun setVirtualizer(session: Int, strength: Int): Boolean {

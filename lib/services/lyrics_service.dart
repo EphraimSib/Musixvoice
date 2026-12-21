@@ -20,7 +20,7 @@ class LyricsResult {
 class LyricsService {
   static final Map<String, LyricsResult> _cache = {};
   static const _headers = {
-    'User-Agent': 'Musixvoice/1.0.6 (https://github.com/EphraimSib/Musixvoice)',
+    'User-Agent': 'Musixvoice/1.0.7 (https://github.com/EphraimSib/Musixvoice)',
   };
 
   static String _clean(String s) {

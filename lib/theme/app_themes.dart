@@ -11,6 +11,7 @@ class MvTheme {
   final Color glassBorder;
   final Color text;
   final Color subtext;
+  final bool pro;
 
   const MvTheme({
     required this.id,
@@ -22,6 +23,7 @@ class MvTheme {
     this.glassBorder = const Color(0x40FFFFFF),
     this.text = Colors.white,
     this.subtext = const Color(0xB3FFFFFF),
+    this.pro = false,
   });
 }
 
@@ -81,7 +83,39 @@ class MvThemes {
     glass: Color(0x1AFFFFFF),
   );
 
-  static const all = [aurora, neon, sunset, emerald, midnight, rose, solar];
+  // ---- Pro themes ----
+  static const carbonGold = MvTheme(
+    id: 'carbon_gold', name: 'Carbon Gold', pro: true,
+    background: [Color(0xFF0A0A0A), Color(0xFF1A1710), Color(0xFF3A2E0A)],
+    accent: Color(0xFFFFD04D), accent2: Color(0xFFFFF1B8),
+    glass: Color(0x1AFFFFFF),
+  );
+  static const oceanDeep = MvTheme(
+    id: 'ocean_deep', name: 'Ocean Deep', pro: true,
+    background: [Color(0xFF021B33), Color(0xFF05436B), Color(0xFF0B7A9E)],
+    accent: Color(0xFF6CE0FF), accent2: Color(0xFFC4F3FF),
+  );
+  static const crimsonNight = MvTheme(
+    id: 'crimson_night', name: 'Crimson Night', pro: true,
+    background: [Color(0xFF12030A), Color(0xFF3A0A1C), Color(0xFF6E1030)],
+    accent: Color(0xFFFF5C7A), accent2: Color(0xFFFFB3C2),
+    glass: Color(0x1AFFFFFF),
+  );
+  static const forestMist = MvTheme(
+    id: 'forest_mist', name: 'Forest Mist', pro: true,
+    background: [Color(0xFF0B1F14), Color(0xFF1D4A2E), Color(0xFF3F7A4F)],
+    accent: Color(0xFFB6F5A6), accent2: Color(0xFFE5FFD9),
+  );
+  static const iceViolet = MvTheme(
+    id: 'ice_violet', name: 'Ice Violet', pro: true,
+    background: [Color(0xFFCFE3FF), Color(0xFF9D8CFF), Color(0xFF5B3FD0)],
+    accent: Color(0xFFFFFFFF), accent2: Color(0xFFE3D9FF),
+  );
+
+  static const all = [
+    aurora, neon, sunset, emerald, midnight, rose, solar,
+    carbonGold, oceanDeep, crimsonNight, forestMist, iceViolet,
+  ];
 
   static MvTheme byId(String? id) =>
       all.firstWhere((t) => t.id == id, orElse: () => aurora);

@@ -115,6 +115,34 @@ class _VisualizerPainter extends CustomPainter {
         }
       }
       canvas.drawPath(path, line);
+    } else if (style == 3) {
+      final c = Offset(size.width / 2, size.height / 2);
+      final r0 = math.min(size.width, size.height) * 0.22;
+      final rMax = math.min(size.width, size.height) * 0.26;
+      final ring = Paint()
+        ..shader = shader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < n; i++) {
+        final a = 2 * math.pi * i / n;
+        final len = 3 + _level(i) * rMax;
+        canvas.drawLine(
+          c + Offset(math.cos(a) * r0, math.sin(a) * r0),
+          c + Offset(math.cos(a) * (r0 + len), math.sin(a) * (r0 + len)),
+          ring,
+        );
+      }
+    } else if (style == 4) {
+      final path = Path()..moveTo(0, size.height);
+      for (var x = 0; x <= size.width; x += 3) {
+        final i = (x / size.width * n).floor().clamp(0, n - 1).toInt();
+        path.lineTo(x.toDouble(), size.height - 4 - _level(i) * (size.height - 8));
+      }
+      path
+        ..lineTo(size.width, size.height)
+        ..close();
+      canvas.drawPath(path, paint);
     } else if (style == 2) {
       for (var i = 0; i < n; i++) {
         final h = _level(i) * size.height;

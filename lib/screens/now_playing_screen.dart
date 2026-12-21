@@ -55,7 +55,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               final s = player.current;
               if (s == null) return const SizedBox.shrink();
               final fav = library.isFavorite(s);
-              final circle = settings.artShape == 1;
               return Padding(
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 18),
                 child: Column(children: [
@@ -95,7 +94,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                                 return Container(
                                   decoration: BoxDecoration(
                                     borderRadius:
-                                        BorderRadius.circular(circle ? size / 2 : 34),
+                                        BorderRadius.circular(_radius(size) + 2),
                                     boxShadow: [
                                       BoxShadow(
                                           color: t.accent.withOpacity(glow),
@@ -109,7 +108,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               child: Artwork(
                                   song: s,
                                   size: size,
-                                  radius: circle ? size / 2 : 32),
+                                  radius: _radius(size)),
                             ),
                             if (viz) ...[
                               const SizedBox(height: 14),
@@ -276,6 +275,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       ),
     );
   }
+
+  double _radius(double size) => switch (settings.artShape) {
+        1 => size / 2,
+        2 => 8.0,
+        3 => size * 0.3,
+        _ => 32.0,
+      };
 
   void _showQueue(BuildContext context) {
     showModalBottomSheet(

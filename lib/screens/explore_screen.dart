@@ -114,7 +114,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             const SizedBox(height: 12),
             SizedBox(
               height: 38,
-              child: ListView.separated(
+              child: EdgeToEdge(
+               child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 scrollDirection: Axis.horizontal,
                 itemCount: _genres.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -126,6 +128,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     _genre(_genres[i]);
                   },
                 ),
+               ),
               ),
             ),
             const SizedBox(height: 10),

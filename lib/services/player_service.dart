@@ -236,14 +236,65 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> toggle() async {
     if (current == null) return;
+    final fade = settings != null && settings!.isPro && settings!.fadePlayPause;
     if (_player.playing) {
+      if (fade) await _fade(1.0, 0.0);
       await _player.pause();
+      if (fade) await _player.setVolume(1.0);
     } else {
       if (_player.processingState == ProcessingState.completed) {
         await _player.seek(Duration.zero, index: _player.currentIndex ?? 0);
       }
+      if (fade) await _player.setVolume(0.0);
       unawaited(_player.play());
+      if (fade) unawaited(_fade(0.0, 1.0));
     }
+  }
+
+  /// Smooth volume change (Pro: fade in/out on play and pause).
+  Future<void> _fade(double from, double to) async {
+    const steps = 8;
+    for (var i = 1; i <= steps; i++) {
+      await _player.setVolume(from + (to - from) * i / steps);
+      await Future.delayed(const Duration(milliseconds: 45));
+    }
+  }
+
+  // ---------- queue helpers ----------
+
+  /// Plays [s] right after the current song.
+  Future<void> playNext(Song s) async {
+    if (current == null) {
+      await playQueue([s], 0);
+      return;
+    }
+    _full.insert(index + 1, s);
+    _orig.add(s);
+    _chain = _chain.then((_) => _reslide());
+    notifyListeners();
+  }
+
+  /// Adds [s] to the end of the queue.
+  Future<void> addToQueue(Song s) async {
+    if (current == null) {
+      await playQueue([s], 0);
+      return;
+    }
+    _full.add(s);
+    _orig.add(s);
+    _chain = _chain.then((_) => _reslide());
+    notifyListeners();
+  }
+
+  /// Takes a song out of the queue (not the one playing now).
+  void removeFromQueue(String id) {
+    final i = _full.indexWhere((s) => s.id == id);
+    if (i < 0 || i == index) return;
+    _full.removeAt(i);
+    _orig.removeWhere((s) => s.id == id);
+    if (i < index) index--;
+    _chain = _chain.then((_) => _reslide());
+    notifyListeners();
   }
 
   Future<void> next() async {
@@ -298,6 +349,9 @@ class PlayerService extends ChangeNotifier {
     if (s == null) return;
     try {
       await _player.setSpeed(s.speed);
+    } catch (_) {}
+    try {
+      await _player.setPitch(s.isPro ? s.pitch : 1.0);
     } catch (_) {}
     try {
       await _player.setSkipSilenceEnabled(s.skipSilence);

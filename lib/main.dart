@@ -7,6 +7,7 @@ import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/tips_screen.dart';
 import 'services/device_media.dart';
 import 'services/services.dart';
 import 'theme/app_themes.dart';
@@ -32,6 +33,16 @@ Future<void> main() async {
     withEffects: settings.eqEnabled || settings.loudnessGain > 0,
   );
   library.settings = settings;
+  if (!settings.isPro) {
+    // Pro choices fall back to the free ones when Pro is not active.
+    if (themeController.theme.pro) await themeController.set(MvThemes.aurora);
+    if (settings.visualizerStyle >= 3 || settings.artShape >= 2) {
+      settings.update(() {
+        if (settings.visualizerStyle >= 3) settings.visualizerStyle = 0;
+        if (settings.artShape >= 2) settings.artShape = 0;
+      });
+    }
+  }
   player.settings = settings;
   player.onTrackStarted = library.recordPlay;
   player.applySettings();
@@ -109,6 +120,9 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showTipsIfNeeded(context);
+    });
     // Ask for music access on first run, then read the music on the phone.
     WidgetsBinding.instance.addPostFrameCallback((_) => library.initAccess());
   }
