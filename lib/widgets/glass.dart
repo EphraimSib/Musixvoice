@@ -7,7 +7,20 @@ import '../services/services.dart';
 import '../theme/app_themes.dart';
 
 /// Space kept free at the bottom of scrolling pages for the mini player + nav bar.
-const double kBottomPad = 190;
+/// Lets a horizontal list run to the very edges of the screen, even when the
+/// page around it has side margins (like WhatsApp's filter chips).
+class EdgeToEdge extends StatelessWidget {
+  final Widget child;
+  const EdgeToEdge({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    return OverflowBox(minWidth: w, maxWidth: w, child: child);
+  }
+}
+
+const double kBottomPad = 120;
 
 class AppBackground extends StatelessWidget {
   final Widget child;

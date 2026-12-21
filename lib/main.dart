@@ -7,6 +7,7 @@ import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/tips_screen.dart';
 import 'services/device_media.dart';
 import 'services/services.dart';
 import 'theme/app_themes.dart';
@@ -32,6 +33,16 @@ Future<void> main() async {
     withEffects: settings.eqEnabled || settings.loudnessGain > 0,
   );
   library.settings = settings;
+  if (!settings.isPro) {
+    // Pro choices fall back to the free ones when Pro is not active.
+    if (themeController.theme.pro) await themeController.set(MvThemes.aurora);
+    if (settings.visualizerStyle >= 3 || settings.artShape >= 2) {
+      settings.update(() {
+        if (settings.visualizerStyle >= 3) settings.visualizerStyle = 0;
+        if (settings.artShape >= 2) settings.artShape = 0;
+      });
+    }
+  }
   player.settings = settings;
   player.onTrackStarted = library.recordPlay;
   player.applySettings();
@@ -109,6 +120,9 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showTipsIfNeeded(context);
+    });
     // Ask for music access on first run, then read the music on the phone.
     WidgetsBinding.instance.addPostFrameCallback((_) => library.initAccess());
   }
@@ -127,69 +141,91 @@ class _ShellState extends State<Shell> {
         behavior: HitTestBehavior.translucent,
         onHorizontalDragEnd: (d) {
           // Swipe left anywhere to open Settings.
-          if ((d.primaryVelocity ?? 0) < -500) {
+          if ((d.primaryVelocity ?? 0) < -150) {
             Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const SettingsScreen()));
           }
         },
         child: AppBackground(
-        child: ValueListenableBuilder<int>(
-          valueListenable: navIndex,
-          builder: (context, index, _) => Stack(
-            children: [
-              IndexedStack(index: index, children: _pages),
-              Positioned(
-                left: 14,
-                right: 14,
-                bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      GlassCard(
-                        radius: 28,
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          if (settings.showMiniPlayer) const MiniPlayer(),
-                          Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            for (final i in visible)
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => navIndex.value = i,
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 18, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: index == i
-                                        ? Colors.white.withOpacity(0.2)
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    Icon(index == i ? _items[i].$2 : _items[i].$1,
-                                        color: index == i ? t.text : t.subtext),
-                                    Text(_items[i].$3,
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: index == i ? t.text : t.subtext)),
-                                  ]),
-                                ),
+          child: ValueListenableBuilder<int>(
+            valueListenable: navIndex,
+            builder: (context, index, _) => Column(children: [
+              // Tab bar, fixed at the top of every screen.
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: GlassCard(
+                    radius: 26,
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        for (final i in visible)
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => navIndex.value = i,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: index == i
+                                    ? Colors.white.withOpacity(0.2)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(20),
                               ),
-                          ],
-                        ),
-                        ]),
-                      ),
-                    ]),
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                Icon(index == i ? _items[i].$2 : _items[i].$1,
+                                    color: index == i ? t.text : t.subtext),
+                                Text(_items[i].$3,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: index == i ? t.text : t.subtext)),
+                              ]),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
+              Expanded(
+                child: Stack(
+                  children: [
+                    MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: IndexedStack(index: index, children: _pages),
+                    ),
+                    // Mini player, alone at the bottom.
+                    if (settings.showMiniPlayer)
+                      Positioned(
+                        left: 14,
+                        right: 14,
+                        bottom: 0,
+                        child: SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: ListenableBuilder(
+                              listenable: player,
+                              builder: (context, _) => player.current == null
+                                  ? const SizedBox.shrink()
+                                  : GlassCard(
+                                      radius: 28,
+                                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                                      child: const MiniPlayer(),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ]),
           ),
-        ),
         ),
       ),
     );

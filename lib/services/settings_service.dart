@@ -20,6 +20,18 @@ class AppSettings extends ChangeNotifier {
   double loudnessGain = 0; // dB
   bool eqEnabled = false;
   List<double> eqGains = [];
+  int eqPreset = 0; // index of the equalizer preset (8 = custom)
+  double bassBoost = 0; // 0..1
+  int soundMode = 0; // 0 = Normal (2D)
+  bool soundAuto = true; // adapt the effect to the output device
+  bool hideTips = false; // "Don't show again" for the first-launch guide
+  double pitch = 1.0; // Pro
+  bool fadePlayPause = false; // Pro
+  Map<String, List<double>> eqSaved = {}; // Pro: named equalizer presets
+  int proUntil = 0; // 0 = not Pro, -1 = lifetime, else expiry (ms since epoch)
+  String proToken = '';
+  bool get isPro =>
+      proUntil == -1 || proUntil > DateTime.now().millisecondsSinceEpoch;
 
   // User interface
   bool showExploreTab = true;
@@ -53,6 +65,20 @@ class AppSettings extends ChangeNotifier {
       skipSilence = m['skipSilence'] as bool? ?? skipSilence;
       loudnessGain = (m['loudnessGain'] as num?)?.toDouble() ?? loudnessGain;
       eqEnabled = m['eqEnabled'] as bool? ?? eqEnabled;
+      eqPreset = m['eqPreset'] as int? ?? eqPreset;
+      bassBoost = (m['bassBoost'] as num?)?.toDouble() ?? bassBoost;
+      soundMode = m['soundMode'] as int? ?? soundMode;
+      soundAuto = m['soundAuto'] as bool? ?? soundAuto;
+      hideTips = m['hideTips'] as bool? ?? hideTips;
+      pitch = (m['pitch'] as num?)?.toDouble() ?? pitch;
+      fadePlayPause = m['fadePlayPause'] as bool? ?? fadePlayPause;
+      proUntil = (m['proUntil'] as num?)?.toInt() ?? proUntil;
+      proToken = m['proToken'] as String? ?? proToken;
+      final saved = m['eqSaved'];
+      if (saved is Map) {
+        eqSaved = saved.map((k, v) => MapEntry(k as String,
+            (v as List).map((e) => (e as num).toDouble()).toList()));
+      }
       eqGains = ((m['eqGains'] as List?) ?? []).map((e) => (e as num).toDouble()).toList();
       showExploreTab = m['showExploreTab'] as bool? ?? showExploreTab;
       showAiTab = m['showAiTab'] as bool? ?? showAiTab;
@@ -84,6 +110,13 @@ class AppSettings extends ChangeNotifier {
     loudnessGain = 0;
     eqEnabled = false;
     eqGains = [];
+    eqPreset = 0;
+    bassBoost = 0;
+    soundMode = 0;
+    soundAuto = true;
+    pitch = 1.0;
+    fadePlayPause = false;
+    eqSaved = {};
     showExploreTab = true;
     showAiTab = true;
     compactList = false;
@@ -111,6 +144,16 @@ class AppSettings extends ChangeNotifier {
           'loudnessGain': loudnessGain,
           'eqEnabled': eqEnabled,
           'eqGains': eqGains,
+          'eqPreset': eqPreset,
+          'bassBoost': bassBoost,
+          'soundMode': soundMode,
+          'soundAuto': soundAuto,
+          'hideTips': hideTips,
+          'pitch': pitch,
+          'fadePlayPause': fadePlayPause,
+          'eqSaved': eqSaved,
+          'proUntil': proUntil,
+          'proToken': proToken,
           'showExploreTab': showExploreTab,
           'showAiTab': showAiTab,
           'compactList': compactList,

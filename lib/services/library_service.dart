@@ -23,11 +23,13 @@ class LibraryService extends ChangeNotifier {
   List<Song> recent = [];
   Map<String, List<Song>> playlists = {};
   Map<String, int> genreCounts = {};
+  Set<String> hidden = {}; // songs removed from the list (files stay on the phone)
 
   late SharedPreferences _prefs;
 
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
+    hidden = (_prefs.getStringList('hidden') ?? []).toSet();
     favorites = _readList('favorites');
     recent = _readList('recent');
     final pl = _prefs.getString('playlists');
@@ -60,6 +62,7 @@ class LibraryService extends ChangeNotifier {
         jsonEncode(playlists.map(
             (k, v) => MapEntry(k, v.map((s) => s.toJson()).toList()))));
     await _prefs.setString('genres', jsonEncode(genreCounts));
+    await _prefs.setStringList('hidden', hidden.toList());
     notifyListeners();
   }
 
@@ -107,6 +110,7 @@ class LibraryService extends ChangeNotifier {
       if (f != null) folders[f] = (folders[f] ?? 0) + 1;
     }
     local = allDevice.where((song) {
+      if (hidden.contains(song.id)) return false;
       if (song.durationMs != null && song.durationMs! < minMs) return false;
       final f = song.folder;
       return f == null || !excluded.contains(f);
@@ -118,6 +122,37 @@ class LibraryService extends ChangeNotifier {
       (artists[song.artist] ??= []).add(song);
     }
     notifyListeners();
+  }
+
+  /// Hides a song inside Musixvoice only. The file stays on the phone.
+  Future<void> hideSong(Song s) async {
+    hidden.add(s.id);
+    await _save();
+    refilter();
+  }
+
+  Future<void> unhideAll() async {
+    hidden.clear();
+    await _save();
+    refilter();
+  }
+
+  /// Deletes the audio file from the phone's storage (Android asks the user).
+  Future<bool> deleteFromStorage(Song s) async {
+    final id = s.localId;
+    if (id == null) return false;
+    final ok = await DeviceMedia.deleteAudio(id);
+    if (ok) {
+      allDevice.removeWhere((x) => x.id == s.id);
+      favorites.removeWhere((x) => x.id == s.id);
+      recent.removeWhere((x) => x.id == s.id);
+      for (final l in playlists.values) {
+        l.removeWhere((x) => x.id == s.id);
+      }
+      await _save();
+      refilter();
+    }
+    return ok;
   }
 
   // ---------- favorites, playlists, history ----------

@@ -1,7 +1,7 @@
 name: musixvoice
 description: Musixvoice - an offline and online music player with AI.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.6+6
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -14,6 +14,7 @@ dependencies:
   shared_preferences: ^2.3.2
   just_audio_background: ^0.0.1-beta.13
   permission_handler: ^11.3.1
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:

@@ -8,6 +8,35 @@ class DeviceMedia {
   static final Map<String, Future<String?>> _thumbs = {};
   static String? artDir;
 
+  /// Deletes a song file from storage. Android shows its own permission box.
+  static Future<bool> deleteAudio(int localId) async {
+    try {
+      return await _channel.invokeMethod<bool>('deleteAudio', {'id': localId}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 'speaker', 'wired' or 'bluetooth'.
+  static Future<String> outputType() async {
+    try {
+      return await _channel.invokeMethod<String>('outputType') ?? 'speaker';
+    } catch (_) {
+      return 'speaker';
+    }
+  }
+
+  /// Turns the 3D (virtualizer) effect on with a strength of 0..1000 (0 = off).
+  static Future<bool> virtualizer(int session, int strength) async {
+    try {
+      return await _channel.invokeMethod<bool>(
+              'virtualizer', {'session': session, 'strength': strength}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> init() async {
     try {
       artDir = await _channel.invokeMethod<String>('artDir');

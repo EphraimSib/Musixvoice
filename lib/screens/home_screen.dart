@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'settings_screen.dart';
 import '../models/song.dart';
 import '../services/services.dart';
 import '../theme/app_themes.dart';
@@ -42,9 +43,13 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_greeting, style: TextStyle(color: t.subtext, fontSize: 15)),
-                Text('Musixvoice',
-                    style: TextStyle(
-                        color: t.text, fontSize: 30, fontWeight: FontWeight.w700)),
+                GestureDetector(
+                  onLongPress: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                  child: Text('Musixvoice',
+                      style: TextStyle(
+                          color: t.text, fontSize: 30, fontWeight: FontWeight.w700)),
+                ),
               ]),
             ),
           ]),
@@ -75,7 +80,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
           SizedBox(
             height: 92,
-            child: ListView.separated(
+            child: EdgeToEdge(
+             child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               scrollDirection: Axis.horizontal,
               itemCount: _categories.length,
               separatorBuilder: (_, __) => const SizedBox(width: 14),
@@ -103,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               },
+            ),
             ),
           ),
           const SizedBox(height: 18),

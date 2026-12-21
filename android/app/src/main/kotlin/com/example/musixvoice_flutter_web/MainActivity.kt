@@ -1,8 +1,14 @@
 package com.example.musixvoice_flutter_web
 
+import android.app.Activity
+import android.app.RecoverableSecurityException
 import android.content.ContentUris
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.audiofx.Virtualizer
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -43,9 +49,117 @@ class MainActivity : AudioServiceActivity() {
                             runOnUiThread { result.success(path) }
                         }
                     }
+                    "deleteAudio" -> deleteAudio((call.argument<Number>("id") ?: 0).toLong(), result)
+                    "outputType" -> result.success(outputType())
+                    "virtualizer" -> {
+                        val session = (call.argument<Number>("session") ?: 0).toInt()
+                        val strength = (call.argument<Number>("strength") ?: 0).toInt()
+                        result.success(setVirtualizer(session, strength))
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private var virtualizer: Virtualizer? = null
+
+    private var pendingDelete: MethodChannel.Result? = null
+    private var pendingUri: Uri? = null
+    private val deleteRequest = 7731
+
+    /** Deletes one audio file. Android 10+ asks the user to allow it. */
+    private fun deleteAudio(id: Long, result: MethodChannel.Result) {
+        if (pendingDelete != null) {
+            result.success(false)
+            return
+        }
+        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                val pi = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
+                pendingDelete = result
+                pendingUri = null
+                startIntentSenderForResult(pi.intentSender, deleteRequest, null, 0, 0, 0)
+            } else {
+                result.success(contentResolver.delete(uri, null, null) > 0)
+            }
+        } catch (e: SecurityException) {
+            if (Build.VERSION.SDK_INT >= 29 && e is RecoverableSecurityException) {
+                try {
+                    pendingDelete = result
+                    pendingUri = uri
+                    startIntentSenderForResult(
+                        e.userAction.actionIntent.intentSender, deleteRequest, null, 0, 0, 0)
+                } catch (x: Exception) {
+                    pendingDelete = null
+                    pendingUri = null
+                    result.success(false)
+                }
+            } else {
+                result.success(false)
+            }
+        } catch (e: Exception) {
+            pendingDelete = null
+            result.success(false)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == deleteRequest) {
+            val r = pendingDelete
+            val u = pendingUri
+            pendingDelete = null
+            pendingUri = null
+            if (r != null) {
+                if (resultCode == Activity.RESULT_OK) {
+                    if (u != null) {
+                        r.success(try { contentResolver.delete(u, null, null) > 0 } catch (e: Exception) { false })
+                    } else {
+                        r.success(true)
+                    }
+                } else {
+                    r.success(false)
+                }
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /** Turns the 3D (virtualizer) effect on for the player's audio session. */
+    private fun setVirtualizer(session: Int, strength: Int): Boolean {
+        return try {
+            virtualizer?.release()
+            virtualizer = null
+            if (strength > 0 && session != 0) {
+                val v = Virtualizer(0, session)
+                v.setStrength(strength.coerceIn(0, 1000).toShort())
+                v.setEnabled(true)
+                virtualizer = v
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** 'bluetooth', 'wired' or 'speaker'. */
+    private fun outputType(): String {
+        if (Build.VERSION.SDK_INT < 23) return "speaker"
+        val am = getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+        var wired = false
+        for (d in am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            val type = d.type
+            if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                return "bluetooth"
+            }
+            if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                type == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                wired = true
+            }
+        }
+        return if (wired) "wired" else "speaker"
     }
 
     /** Reads every music file known to Android's media library. */

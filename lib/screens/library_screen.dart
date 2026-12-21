@@ -38,7 +38,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     const SizedBox(height: 14),
                     SizedBox(
                       height: 40,
-                      child: ListView.separated(
+                      child: EdgeToEdge(
+                       child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
                         scrollDirection: Axis.horizontal,
                         itemCount: _tabs.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -50,6 +52,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             _query = '';
                           }),
                         ),
+                       ),
                       ),
                     ),
                     const SizedBox(height: 12),
