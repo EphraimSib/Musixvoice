@@ -59,7 +59,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> {
             GlassCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final line in const [
-                  '5 extra themes',
+                  '15 extra themes',
                   '2 extra visualizer styles',
                   '2 extra cover shapes in the full player',
                   'Advanced Audio: pitch, fade in/out, saved equalizer presets, extra loudness',

@@ -34,82 +34,136 @@ void showThemePicker(BuildContext context) {
   );
 }
 
-class ThemeGrid extends StatelessWidget {
+class ThemeGrid extends StatefulWidget {
   const ThemeGrid({super.key});
+
+  @override
+  State<ThemeGrid> createState() => _ThemeGridState();
+}
+
+class _ThemeGridState extends State<ThemeGrid> {
+  final _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Widget _tile(BuildContext context, MvTheme th, MvTheme t) {
+    final locked = th.pro && !settings.isPro;
+    return GestureDetector(
+      onTap: () {
+        if (th.pro && !requirePro(context)) return;
+        themeController.set(th);
+      },
+      child: SizedBox(
+        width: 84,
+        child: Column(children: [
+          Stack(children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: th.background),
+                border: Border.all(
+                    color: th.id == t.id ? Colors.white : Colors.white24,
+                    width: th.id == t.id ? 3 : 1),
+              ),
+              child: Center(
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: th.accent,
+                      boxShadow: [BoxShadow(color: th.accent.withOpacity(0.7), blurRadius: 12)]),
+                ),
+              ),
+            ),
+            if (locked)
+              const Positioned(
+                top: 6,
+                right: 6,
+                child: Icon(Icons.lock_rounded, size: 15, color: Colors.white70),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          Text(th.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: t.subtext, fontSize: 12)),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = ThemeScope.of(context);
+    const perPage = 6;
+    final all = MvThemes.all;
+    final pageCount = (all.length / perPage).ceil();
     return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Themes',
-              style: TextStyle(color: t.text, fontSize: 18, fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(
+              child: Text('Themes',
+                  style: TextStyle(color: t.text, fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            Text(_page == 0 ? 'Swipe left for more' : '${_page + 1} / $pageCount',
+                style: TextStyle(color: t.subtext, fontSize: 12)),
+          ]),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 14,
-            runSpacing: 14,
-            children: [
-              for (final th in MvThemes.all)
-                GestureDetector(
-                  onTap: () {
-                    if (th.pro && !requirePro(context)) return;
-                    themeController.set(th);
-                  },
-                  child: SizedBox(
-                    width: 76,
-                    child: Column(children: [
-                      Container(
-                        height: 76,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: th.background),
-                          border: Border.all(
-                              color: th.id == t.id ? Colors.white : Colors.white24,
-                              width: th.id == t.id ? 3 : 1),
-                        ),
-                        child: Center(
-                          child: Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: th.accent,
-                                boxShadow: [
-                                  BoxShadow(
-                                      color: th.accent.withOpacity(0.7), blurRadius: 12)
-                                ]),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Flexible(
-                          child: Text(th.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: t.subtext, fontSize: 12)),
-                        ),
-                        if (th.pro && !settings.isPro)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 3),
-                            child: Icon(Icons.lock_rounded, size: 11, color: t.subtext),
-                          ),
-                      ]),
-                    ]),
+          SizedBox(
+            height: 228,
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: pageCount,
+              onPageChanged: (p) => setState(() => _page = p),
+              itemBuilder: (context, p) {
+                final items = all.skip(p * perPage).take(perPage).toList();
+                Widget row(int start) => Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        for (var k = start; k < start + 3; k++)
+                          k < items.length
+                              ? _tile(context, items[k], t)
+                              : const SizedBox(width: 84),
+                      ],
+                    );
+                return Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [row(0), const SizedBox(height: 14), row(3)]);
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (var d = 0; d < pageCount; d++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: d == _page ? 16 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: d == _page ? t.accent : Colors.white24,
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-            ],
+            ]),
           ),
         ]);
   }
 }
-
-// ------------------------------------------------------- settings home
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -866,15 +920,55 @@ class _AiKeyCard extends StatefulWidget {
 }
 
 class _AiKeyCardState extends State<_AiKeyCard> {
-  late AiProvider _provider = ai.provider;
+  late String _id = ai.presetId;
   late final TextEditingController _key = TextEditingController(text: ai.apiKey);
-  bool _saved = false;
+  late final TextEditingController _model = TextEditingController(text: ai.model);
+  late final TextEditingController _base = TextEditingController(text: ai.baseUrl);
+  bool _show = false;
+  bool _busy = false;
+  bool _ok = false;
+  String? _status;
 
   @override
   void dispose() {
     _key.dispose();
+    _model.dispose();
+    _base.dispose();
     super.dispose();
   }
+
+  AiPreset get _p => AiService.presets.firstWhere((x) => x.id == _id);
+
+  void _pick(String id) {
+    setState(() {
+      _id = id;
+      _base.text = _p.baseUrl;
+      _model.text = _p.model;
+      _status = null;
+    });
+  }
+
+  Future<void> _save({bool test = false}) async {
+    setState(() => _busy = true);
+    await ai.save(_id, _key.text, base: _base.text, modelName: _model.text);
+    final err = test ? await ai.test() : null;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _ok = err == null;
+      _status = test ? (err ?? 'Key works!') : 'Saved';
+    });
+  }
+
+  InputDecoration _dec(dynamic t, String hint, {Widget? suffix}) => InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: t.subtext),
+        filled: true,
+        fillColor: Colors.black12,
+        suffixIcon: suffix,
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -885,48 +979,91 @@ class _AiKeyCardState extends State<_AiKeyCard> {
             style: TextStyle(color: t.text, fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Text(
-            'Optional. Add your own API key to let the AI describe your taste and build mixes from a mood. The key stays on this phone. Without a key, Musixvoice still learns your genres on-device.',
+            'Optional. Choose your AI provider and paste your own API key. It powers the AI tab and the voice DJ. The key stays on this phone in secure storage. Without a key, simple voice commands still work.',
             style: TextStyle(color: t.subtext, fontSize: 13)),
         const SizedBox(height: 14),
-        SegmentedButton<AiProvider>(
-          segments: const [
-            ButtonSegment(value: AiProvider.deepseek, label: Text('DeepSeek')),
-            ButtonSegment(value: AiProvider.claude, label: Text('Claude')),
+        DropdownButtonFormField<String>(
+          value: _id,
+          isExpanded: true,
+          dropdownColor: t.background[1],
+          style: TextStyle(color: t.text),
+          decoration: _dec(t, 'Provider'),
+          items: [
+            for (final p in AiService.presets)
+              DropdownMenuItem(value: p.id, child: Text(p.name)),
           ],
-          selected: {_provider},
-          onSelectionChanged: (s) => setState(() {
-            _provider = s.first;
-            _saved = false;
-          }),
+          onChanged: (v) {
+            if (v != null) _pick(v);
+          },
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _key,
-          obscureText: true,
+          obscureText: !_show,
+          autocorrect: false,
+          enableSuggestions: false,
           style: TextStyle(color: t.text),
-          onChanged: (_) => setState(() => _saved = false),
-          decoration: InputDecoration(
-            hintText: 'API key',
-            hintStyle: TextStyle(color: t.subtext),
-            filled: true,
-            fillColor: Colors.black12,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          onChanged: (_) => setState(() => _status = null),
+          decoration: _dec(
+            t,
+            'API key',
+            suffix: IconButton(
+              icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                  color: t.subtext),
+              onPressed: () => setState(() => _show = !_show),
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(
-          onPressed: () async {
-            await ai.save(_provider, _key.text);
-            setState(() => _saved = true);
-          },
-          child: Text(_saved ? 'Saved' : 'Save key'),
+        TextField(
+          controller: _model,
+          autocorrect: false,
+          style: TextStyle(color: t.text),
+          decoration: _dec(t, 'Model name'),
         ),
+        if (_id == 'custom') ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _base,
+            autocorrect: false,
+            keyboardType: TextInputType.url,
+            style: TextStyle(color: t.text),
+            decoration: _dec(t, 'Provider web address, for example https://api.example.com/v1'),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text('Model names change over time. If the test fails, check the provider\'s website for the current name.',
+            style: TextStyle(color: t.subtext, fontSize: 11)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _busy ? null : () => _save(),
+              child: const Text('Save'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _busy ? null : () => _save(test: true),
+              child: _busy
+                  ? const SizedBox(
+                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Test key'),
+            ),
+          ),
+        ]),
+        if (_status != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_status!,
+                style: TextStyle(
+                    color: _ok ? t.accent : Colors.redAccent, fontWeight: FontWeight.w600)),
+          ),
       ]),
     );
   }
 }
-
 
 class _SavedPresetsCard extends StatelessWidget {
   const _SavedPresetsCard();
