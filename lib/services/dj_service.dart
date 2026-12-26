@@ -77,12 +77,12 @@ class DjService {
       return 'Sleep timer cancelled.';
     }
     if (q.contains('3d') || q.contains('three d') || q.contains('surround')) {
-      await settings.update(() => settings.soundMode = 1);
+      settings.update(() => settings.soundMode = 1);
       await player.applySound();
       return '3D sound is on.';
     }
     if (q.contains('normal sound') || q.contains('2d sound') || q.contains('sound off')) {
-      await settings.update(() => settings.soundMode = 0);
+      settings.update(() => settings.soundMode = 0);
       await player.applySound();
       return 'Normal sound.';
     }
@@ -90,13 +90,13 @@ class DjService {
       if (!player.effectsActive) {
         return 'Switch the equalizer on in Settings, Advanced Audio, then reopen the app to use bass boost.';
       }
-      await settings.update(() => settings.bassBoost = (settings.bassBoost + 0.25).clamp(0.0, 1.0).toDouble());
+      settings.update(() => settings.bassBoost = (settings.bassBoost + 0.25).clamp(0.0, 1.0).toDouble());
       await player.applyEqNow();
       return 'More bass.';
     }
     if (q.contains('less bass')) {
       if (!player.effectsActive) return 'The equalizer is off.';
-      await settings.update(() => settings.bassBoost = (settings.bassBoost - 0.25).clamp(0.0, 1.0).toDouble());
+      settings.update(() => settings.bassBoost = (settings.bassBoost - 0.25).clamp(0.0, 1.0).toDouble());
       await player.applyEqNow();
       return 'Less bass.';
     }
