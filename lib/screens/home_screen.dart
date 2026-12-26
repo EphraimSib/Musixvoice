@@ -3,6 +3,7 @@ import 'settings_screen.dart';
 import '../models/song.dart';
 import '../services/services.dart';
 import '../theme/app_themes.dart';
+import '../widgets/dj_sheet.dart';
 import '../widgets/glass.dart';
 import '../widgets/song_tile.dart';
 
@@ -61,7 +62,18 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(children: [
               Icon(Icons.search_rounded, color: t.subtext),
               const SizedBox(width: 10),
-              Text('Search songs, artists...', style: TextStyle(color: t.subtext)),
+              Expanded(
+                child: Text('Search songs, artists...',
+                    style: TextStyle(color: t.subtext)),
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showDjSheet(context),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(Icons.mic_rounded, color: t.accent),
+                ),
+              ),
             ]),
           ),
           const SizedBox(height: 20),

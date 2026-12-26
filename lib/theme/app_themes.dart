@@ -112,9 +112,63 @@ class MvThemes {
     accent: Color(0xFFFFFFFF), accent2: Color(0xFFE3D9FF),
   );
 
+  // ---- 10 more Pro themes ----
+  static const cyberPink = MvTheme(
+    id: 'cyber_pink', name: 'Cyber Pink', pro: true,
+    background: [Color(0xFF12001F), Color(0xFF3A0057), Color(0xFFB0206B)],
+    accent: Color(0xFF00F0FF), accent2: Color(0xFFFF7EDB),
+  );
+  static const lavaFlow = MvTheme(
+    id: 'lava_flow', name: 'Lava Flow', pro: true,
+    background: [Color(0xFF1A0500), Color(0xFF5A1200), Color(0xFFD13B00)],
+    accent: Color(0xFFFFA45C), accent2: Color(0xFFFFD9B0),
+  );
+  static const arctic = MvTheme(
+    id: 'arctic', name: 'Arctic', pro: true,
+    background: [Color(0xFF0A2A3F), Color(0xFF1F6A8A), Color(0xFF8FD3E8)],
+    accent: Color(0xFFE6FBFF), accent2: Color(0xFFBFEFFF),
+  );
+  static const royalPurple = MvTheme(
+    id: 'royal_purple', name: 'Royal Purple', pro: true,
+    background: [Color(0xFF0E0524), Color(0xFF2A0F5E), Color(0xFF5A2BB8)],
+    accent: Color(0xFFFFD166), accent2: Color(0xFFEBD9FF),
+  );
+  static const mintFresh = MvTheme(
+    id: 'mint_fresh', name: 'Mint Fresh', pro: true,
+    background: [Color(0xFF05201C), Color(0xFF0B5A4B), Color(0xFF21A58A)],
+    accent: Color(0xFFB5FFE9), accent2: Color(0xFFE6FFF7),
+  );
+  static const desertDune = MvTheme(
+    id: 'desert_dune', name: 'Desert Dune', pro: true,
+    background: [Color(0xFF24140A), Color(0xFF6B3E1E), Color(0xFFC98B4A)],
+    accent: Color(0xFFFFE2B8), accent2: Color(0xFFFFF2DE),
+  );
+  static const galaxy = MvTheme(
+    id: 'galaxy', name: 'Galaxy', pro: true,
+    background: [Color(0xFF02000F), Color(0xFF140A3D), Color(0xFF3B1E7A)],
+    accent: Color(0xFF9AA8FF), accent2: Color(0xFFE0C8FF),
+  );
+  static const candyPop = MvTheme(
+    id: 'candy_pop', name: 'Candy Pop', pro: true,
+    background: [Color(0xFF2B0A3D), Color(0xFFB5179E), Color(0xFFFF7BAC)],
+    accent: Color(0xFFFFF3A8), accent2: Color(0xFFFFE0F0),
+  );
+  static const steel = MvTheme(
+    id: 'steel', name: 'Steel', pro: true,
+    background: [Color(0xFF0D1117), Color(0xFF232B36), Color(0xFF45515F)],
+    accent: Color(0xFF7AD7FF), accent2: Color(0xFFC9D6E2),
+  );
+  static const coralReef = MvTheme(
+    id: 'coral_reef', name: 'Coral Reef', pro: true,
+    background: [Color(0xFF021B26), Color(0xFF055E6E), Color(0xFFFF6F61)],
+    accent: Color(0xFFFFD1C7), accent2: Color(0xFFFFEDE8),
+  );
+
   static const all = [
     aurora, neon, sunset, emerald, midnight, rose, solar,
     carbonGold, oceanDeep, crimsonNight, forestMist, iceViolet,
+    cyberPink, lavaFlow, arctic, royalPurple, mintFresh,
+    desertDune, galaxy, candyPop, steel, coralReef,
   ];
 
   static MvTheme byId(String? id) =>
